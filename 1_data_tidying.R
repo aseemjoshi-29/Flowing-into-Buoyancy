@@ -1,10 +1,10 @@
 library(tidyverse)
-
+getwd()
 
 #Creating Variables------------------------------------------------------------
 
 #Gender as a Factor
-data <- read_csv("fp_main.csv")
+data <- read_csv("C:/Users/Admin/Desktop/fp_main.csv")
 data$Gender<-factor(data$Gender, levels = c("Male", "Female"), labels = c("Male", "Female"))
 is.factor(data$Gender)
 
@@ -68,15 +68,17 @@ PSS$Mean<-rowMeans(PSS[,2:13]) #Perceived Social Support
 ABS <-  ABS |> 
   mutate(
     ranks = rank(Mean),
-    level = if_else(ranks > 68.5, "High", "Low")
+    level = if_else(ranks > nrow(ABS)/2, "High", "Low")
   )
 
 
 #Transforming Levels into a Factor
 ABS$level <- factor(ABS$level,
-                    levels = c("Low", "High"),
-                    labels = c("Low", "High"))
+                    levels = c("Low", "Mid", "High"),
+                    labels = c("Low", "Mid", "High"))
 
+
+levels(ABS$level)
 
 #Adding levels to SFPQ data frame
 SFPQ$level <- ABS$level
