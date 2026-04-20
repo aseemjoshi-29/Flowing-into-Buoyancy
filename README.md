@@ -6,7 +6,6 @@ This repository contains the R code used for the statistical analysis in the pap
 ## - [Project Overview](#-project-overview)
 ## - [Key Variables & Measures](#-key-variables--measures)
 ## - [Analysis Overview](#-analysis-overview)
-## - [How to Use](#-how-to-use)
 ## - [Software & R Packages](#-software--r-packages)
 
 ---
@@ -48,14 +47,6 @@ The script performs the following statistical procedures as described in the pap
     * **Step 1:** Enters control predictors: `Grit` + `Perceived Social Support`.
     * **Step 2:** Adds the hypothesized predictor: `Flow Proneness`.
     * **Step 3 (Post Hoc):** Substitutes Total Flow Proneness scores with 3 subscales / domains: `FP-Work, FP-Maintenance and FP-Leisure`
-
----
-
-# ***🚀 How to Use***
-1. Clone or download this repository.
-2. Load the dataset (e.g., data.csv) into your R environment. Ensure the file path in the script matches the location of your data.
-3. Install the required packages (see list below).
-4. Run the 1_data_tidying, 2_descriptive_statistics and 3_inferential_statistics script to execute the full analysis, from descriptive statistics to the final regression model and plots.
 
 ---
 
