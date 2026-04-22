@@ -3,6 +3,9 @@ install.packages("apaTables")
 library(apaTables)
 
 
+#Complete the Inferential Statistics before summarising results here
+
+
 #Descriptive Numerical Indicators-------------------------------------------------------------------------
 
 
@@ -71,9 +74,3 @@ table_output <- table_output %>%
 table_output
 
 
-
-
-#correlation table
-post_hoc_df$FP_Total <- final_data_means$SFPQ
-corrmatrix <- corrtable::correlation_matrix(post_hoc_df[,c(1,2,3,8,4,5,6)])
-corrmatrix

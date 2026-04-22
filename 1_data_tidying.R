@@ -1,87 +1,102 @@
 library(tidyverse)
 getwd()
 
-#Creating Variables------------------------------------------------------------
+#Function for DF creation -------------------------------------------------
 
-#Gender as a Factor
+
+rawtodfs <- function(df, list_sep, name){
+  L <- list()
+  for(i in 1:length(list_sep)){
+    n <- list_sep[[i]]
+    L[[i]] <- df[, n, drop = FALSE]
+  }
+  names(L) <- name
+  return(L)
+}
+
+
+
+#Variables  -----------------------------------------------------------------
+
+#Importing data
 data <- read_csv("C:/Users/Admin/Desktop/fp_main.csv")
-data$Gender<-factor(data$Gender, levels = c("Male", "Female"), labels = c("Male", "Female"))
-is.factor(data$Gender)
+
+#Gender as Factor
+data$Gender<-factor(data$Gender, 
+                    levels = c("Male", "Female"), 
+                    labels = c("Male", "Female"))
+
+
+#Creatng main df
+alldata <- rawtodfs(data, list(c(2,3:23), c(2,24:27), c(2,28:37), c(2,38:49)), 
+                    name = c("SFPQ", "ABS", "TMGS", "PSS"))
 
 
 #Flow Proneness
-SFPQ <- data[, c(2,3:23)]
-names(SFPQ) <- c("Gender", "Boredom", "Balance", "Goals", "Feedback", "Concentration", "Control", "Enjoyment", 
+names(alldata$SFPQ) <- c("Gender", "Boredom", "Balance", "Goals", "Feedback", "Concentration", "Control", "Enjoyment", 
                  "Boredom1", "Balance1", "Goals1", "Feedback1", "Concentration1", "Control1", "Enjoyment1", 
                  "Boredom2", "Balance2", "Goals2", "Feedback2", "Concentration2", "Control2", "Enjoyment2")
 
 
 #Academic Buoyancy
-ABS <- data[, c(2, 24:27)]
-names(ABS)<-c("Gender", "Setbacks", "Stress","Pressure_Dealing", "Bad_Marks")
+names(alldata$ABS)<-c("Gender", "Setbacks", "Stress","Pressure_Dealing", "Bad_Marks")
 
 
 #Grit
-TMGS <- data[, c(2, 28:37)]
-names(TMGS) <- c("Gender", "Effort1", "Effort2", "Effort3", "Consistency1", 
+names(alldata$TMGS) <- c("Gender", "Effort1", "Effort2", "Effort3", "Consistency1", 
                  "Consistency2", "Consistency3", "Adapt1", "Adapt2", "Adapt3", "Adapt4")
 
 
 #Perceived Social Support
-PSS <- data[, c(2, 38:49)]
-names(PSS) <- c("Gender", "SO1", "SO2", "FA1", "FA2", "SO3", "FR1", "FR2", 
+names(alldata$PSS) <- c("Gender", "SO1", "SO2", "FA1", "FA2", "SO3", "FR1", "FR2", 
                 "FA3", "FR3", "SO4", "FA4", "FR4")
-
-
 
 
 #Reverse Scoring---------------------------------------------------------------
 
+
 #Flow Proneness
-SFPQ$Boredom<-6-SFPQ$Boredom
-SFPQ$Boredom1<-6-SFPQ$Boredom1
-SFPQ$Boredom2<-6-SFPQ$Boredom2
+
+alldata$SFPQ[, c("Boredom", "Boredom1", "Boredom2")] <- map(
+  alldata$SFPQ[, c("Boredom", "Boredom1", "Boredom2")], ~ 6 - .x)
 
 #Grit
-TMGS$Consistency1<-6-TMGS$Consistency1
-TMGS$Consistency2<-6-TMGS$Consistency2
-TMGS$Consistency3<-6-TMGS$Consistency3
+
+alldata$TMGS[, c("Consistency1", "Consistency2", "Consistency3")] <- map(
+  alldata$TMGS[, c("Consistency1", "Consistency2", "Consistency3")], ~ 6 - .x)
 
 
 
 #Adding Mean Columns-----------------------------------------------------------
 
+alldata$SFPQ$Mean<-rowMeans(alldata$SFPQ[,2:22]) #Flow Proneness
 
-SFPQ$Mean<-rowMeans(SFPQ[,2:22]) #Flow Proneness
+alldata$ABS$Mean<-rowMeans(alldata$ABS[,2:5])  #Academic Buoyancy
 
-ABS$Mean<-rowMeans(ABS[,2:5])  #Academic Buoyancy
+alldata$TMGS$Mean<-rowMeans(alldata$TMGS[,2:11]) #Grit
 
-TMGS$Mean<-rowMeans(TMGS[,2:11]) #Grit
-
-PSS$Mean<-rowMeans(PSS[,2:13]) #Perceived Social Support
+alldata$PSS$Mean<-rowMeans(alldata$PSS[,2:13]) #Perceived Social Support
 
 
 
 #Ranks-------------------------------------------------------------------------
 
 #Creating Ranks and Levels for Academic Buoyancy
-ABS <-  ABS |> 
+alldata$ABS <-  alldata$ABS |> 
   mutate(
     ranks = rank(Mean),
-    level = if_else(ranks > nrow(ABS)/2, "High", "Low")
+    level = if_else(ranks > nrow(alldata$ABS)/2, "High", "Low")
   )
 
 
 #Transforming Levels into a Factor
-ABS$level <- factor(ABS$level,
-                    levels = c("Low", "Mid", "High"),
-                    labels = c("Low", "Mid", "High"))
+alldata$ABS$level <- factor(alldata$ABS$level,
+                    levels = c("Low", "High"),
+                    labels = c("Low", "High"))
 
-
-levels(ABS$level)
 
 #Adding levels to SFPQ data frame
-SFPQ$level <- ABS$level
+alldata$SFPQ$level <- alldata$ABS$level
 
 
 
@@ -89,19 +104,17 @@ SFPQ$level <- ABS$level
 
 #Creating Subsets for Low and High ABS levels with SFPQ scores
 
-highBuoy<-subset(SFPQ, level == "High")
+highBuoy<-subset(alldata$SFPQ, level == "High")
 
-lowBuoy<-subset(SFPQ, level == "Low")
+lowBuoy<-subset(alldata$SFPQ, level == "Low")
 
 
 #Creating Data Frame with only Scale Means
 
-final_data_means<-cbind(SFPQ$Gender, SFPQ$Mean, ABS$Mean, TMGS$Mean, PSS$Mean)
-
-final_data_means<-data.frame(final_data_means)
-
-names(final_data_means)<-c("Gender", "SFPQ", "ABS", "TMGS", "MSPSS")
-
-
-#Converting Gender into a Factor
-final_data_means$Gender <- SFPQ$Gender
+final_data_means<-tibble(
+  Gender = alldata$SFPQ$Gender, 
+  SFPQ = alldata$SFPQ$Mean, 
+  ABS = alldata$ABS$Mean, 
+  TMGS = alldata$TMGS$Mean, 
+  MSPSS = alldata$PSS$Mean
+)

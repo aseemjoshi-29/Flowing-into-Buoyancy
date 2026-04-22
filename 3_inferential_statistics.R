@@ -7,21 +7,20 @@ install.packages("flextable")
 
 #T-Test-----------------------------------------------------------------------
 
-
 t.test(highBuoy$Mean, lowBuoy$Mean)
 
-t_test <- nice_t_test(SFPQ, 
+t_test <- nice_t_test(alldata$SFPQ, 
             response = "Mean",
             group = "level")
 
-renamed_T <- t_test |> 
+t_test <- t_test |> 
   mutate(
     `Dependent Variable` = case_when(
       `Dependent Variable` == "Mean" ~ "Flow Proneness" 
     )
   )
 
-nice_table(renamed_T)
+nice_table(t_test)
 
 
 #Effect Size
@@ -30,11 +29,28 @@ r <- round(
   digits = 3
 )
 
+#Regression Models-------------------------------------------------------------
+
+#Step 1: Control Variables Model
+Model_base<-lm(ABS ~ TMGS + MSPSS, final_data_means)
+summary.lm(Model_base)
+
+
+#Step 2: All Variables Included
+Model_full<-lm(ABS ~ TMGS + MSPSS + SFPQ, final_data_means)
+summary.lm(Model_full)
+
+
+#Only Grit is significant.
+#Perceived Social Support and Flow Proneness are not significant
+
+
+
 #Testing Regression Assumptions------------------------------------------------
 
 
-#creating dataframe of values
-assumptions <- tibble(
+#creating dataframe of values and rounding off dataframe
+assumptions <- round(tibble(
   residuals = resid(Model_full),
   fitted = Model_full$fitted.values,
   standardised.residuals = rstandard(Model_full),
@@ -44,9 +60,8 @@ assumptions <- tibble(
   dffit = dffits(Model_full),
   leverage = hatvalues(Model_full),
   covariance.ratios = covratio(Model_full)
- )
+), 3)
 
-assumptions <- round(assumptions, 3) #rounding off dataframe
 
 
 # checking outliers
@@ -67,6 +82,7 @@ average_leverage <- function(model){
 }
 
 average_leverage(Model_full)
+View(assumptions$leverage)
 
 # CVR boundary = 1 +/- [3(k+1)/n], check for numbers outside this boundary
 
@@ -80,44 +96,31 @@ cvr_boundary <- function(model){
 
 cvr_boundary(Model_full)
 
+
 #obtaining numbers from data frame
 
 assumptions[assumptions$large.residual,c(2:5,6)]
 assumptions[assumptions$large.residual,c("cooks.distance", "leverage", "covariance.ratios")]
 
+
 # checking independence of errors
 dwt(post_hoc_model)
 
 
-# checking assumption of non-multi collinearity
+# checking assumption of non-multicollinearity
+
 
 vif(Model_full) #vif
 #greatest vif > 10, there is cause for concern
 
+
 mean(vif(Model_full)) #average vif
 #if average vif is substantially greater than 1, then model may be biased
 
+
 1/vif(Model_full) # tolerance
-#tolerance < 0.1 is serious problem
-#tolerance < 0.2 is potential problem
-
-
-
-#Regression Models-------------------------------------------------------------
-
-#Step 1: Control Variables Model
-Model_base<-lm(ABS ~ TMGS + MSPSS, final_data_means)
-summary.lm(Model_base)
-
-
-#Step 2: All Variables Included
-Model_full<-lm(ABS ~ TMGS + MSPSS + SFPQ, final_data_means)
-summary.lm(Model_full)
-
-
-#Only Grit is significant.
-#Perceived Social Support and Flow Proneness are not significant
-
+#tolerance < 0.2 is a potential problem
+#tolerance < 0.1 is a problem
 
 
 
@@ -147,31 +150,26 @@ low_posthoc <- tibble(
   enjoyment = rowMeans(lowBuoy[,c(8,15,22)])
 )
 
+
 #creating posthoc test
 posthoc_t <- tibble(
-  boredom = rowMeans(SFPQ[, c(2,9,16)]),
-  balance = rowMeans(SFPQ[,c(3,10,17)]),
-  goals = rowMeans(SFPQ[,c(4,11,18)]),
-  feedback = rowMeans(SFPQ[,c(5,12,19)]),
-  concentration = rowMeans(SFPQ[,c(6,13,20)]),
-  control = rowMeans(SFPQ[,c(7,14,21)]),
-  enjoyment = rowMeans(SFPQ[,c(8,15,22)]),
-  level = SFPQ$level
+  boredom = rowMeans(alldata$SFPQ[, c(2,9,16)]),
+  balance = rowMeans(alldata$SFPQ[,c(3,10,17)]),
+  goals = rowMeans(alldata$SFPQ[,c(4,11,18)]),
+  feedback = rowMeans(alldata$SFPQ[,c(5,12,19)]),
+  concentration = rowMeans(alldata$SFPQ[,c(6,13,20)]),
+  control = rowMeans(alldata$SFPQ[,c(7,14,21)]),
+  enjoyment = rowMeans(alldata$SFPQ[,c(8,15,22)]),
+  level = alldata$SFPQ$level
 )
 
-#T-Tests
-t.test(high_posthoc$boredom, low_posthoc$boredom)
-t.test(high_posthoc$balance, low_posthoc$balance)
-t.test(high_posthoc$goals, low_posthoc$goals)
-t.test(high_posthoc$feedback, low_posthoc$feedback)
-t.test(high_posthoc$concentration, low_posthoc$concentration)
-t.test(high_posthoc$control, low_posthoc$control)
-t.test(high_posthoc$enjoyment, low_posthoc$enjoyment)
 
+#Post - Hocs T-Test Table
+post_T <- nice_t_test(posthoc_t,
+                      response = names(posthoc_t)[1:7],
+                      group = "level")
 
 #Clarity of Goals, Immediate Feedback, Concentration and Enjoyment are significant
-
-
 
 
 # Post-Hoc Regression----------------------------------------------------------
@@ -181,9 +179,9 @@ post_hoc_df <- tibble(
   ABS = final_data_means$ABS,
   TMGS = final_data_means$TMGS,
   MSPSS = final_data_means$MSPSS,
-  FP_work = rowMeans(SFPQ[,c(2:8)]),
-  FP_maintenance = rowMeans(SFPQ[,c(9:15)]),
-  FP_leisure = rowMeans(SFPQ[,c(16:22)])
+  FP_work = rowMeans(alldata$SFPQ[,c(2:8)]),
+  FP_maintenance = rowMeans(alldata$SFPQ[,c(9:15)]),
+  FP_leisure = rowMeans(alldata$SFPQ[,c(16:22)])
 )
 
 post_hoc_model <- lm(ABS ~ TMGS + MSPSS + FP_work + FP_maintenance + FP_leisure, 
@@ -196,14 +194,13 @@ summary.lm(post_hoc_model)
 #Social Support, Flow Proneness in Maintenance and in Leisure were insignificant
 
 
+
+
 #Post - Hoc Tables------------------------------------------------------------
 
 
-#Post - Hocs T-Test Table
-post_T <- nice_t_test(posthoc_t,
-                      response = names(posthoc_t)[1:7],
-                      group = "level")
-renamed_post <- post_T |> 
+#T-Test
+post_T <- post_T |> 
   mutate(
     `Dependent Variable` = case_when(
       `Dependent Variable` == "boredom" ~ "Boredom",
@@ -215,17 +212,18 @@ renamed_post <- post_T |>
       `Dependent Variable` == "enjoyment" ~ "Enjoyment"
     )
   )
-nice_table(renamed_post)
 
+combined <- bind_rows(t_test, post_T)
+nice_table(combined,
+           title = "T-Tests for Flow Proneness and Dimensions",
+           note = "'*' 0.05, '**' 0.01, '***' 0.001")
 
 
 #Regression Post Hoc Table
 
 post_m1 <- nice_lm(post_hoc_model)
-nice_table(post_m1,
-           note = "'*' 0.05, '**' 0.01, '***' 0.001")
 
-post_m2 <- post_m1 |> 
+post_m1 <- post_m1 |> 
   mutate(
     Predictor = case_when(
       Predictor == "TMGS" ~ "Grit",
@@ -235,11 +233,6 @@ post_m2 <- post_m1 |>
       Predictor == "FP_leisure" ~ "FP Leisure"
     )
   )
-nice_table(post_m2,
-           note = "'*' 0.05, '**' 0.01, '***' 0.001")
 
-
-combined <- bind_rows(renamed_T, renamed_post)
-nice_table(combined,
-           title = "T-Tests for Flow Proneness and Dimensions",
+nice_table(post_m1,
            note = "'*' 0.05, '**' 0.01, '***' 0.001")
